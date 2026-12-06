@@ -101,7 +101,15 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   res.json({ fileUrl: req.file.path });
 });
-
+// Delete a message
+app.delete('/api/messages/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM messages WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 // --- SOCKET.IO LOGIC ---
 io.on('connection', (socket) => {
   console.log('⚡ User connected:', socket.id);
