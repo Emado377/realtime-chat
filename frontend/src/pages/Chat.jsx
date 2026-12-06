@@ -17,8 +17,8 @@ export default function Chat() {
   const [isTyping, setIsTyping] = useState(false);
   const [typingUser, setTypingUser] = useState('');
   
-  // Mobile Responsive State
-  const [showSidebar, setShowSidebar] = useState(true);
+  // State to handle mobile view
+  const [showSidebarOnMobile, setShowSidebarOnMobile] = useState(true);
 
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [inCall, setInCall] = useState(false);
@@ -109,7 +109,6 @@ export default function Chat() {
     }
   };
 
-  // DELETE MESSAGE FUNCTION
   const handleDeleteMessage = async (msgId) => {
     if (!window.confirm("Are you sure you want to delete this message?")) return;
     try {
@@ -175,11 +174,9 @@ export default function Chat() {
     }
   };
 
-  const selectUser = (id) => {
+  const handleSelectUser = (id) => {
     setActiveChatId(id);
-    if (window.innerWidth < 768) {
-      setShowSidebar(false); // Hide sidebar on mobile when chat opens
-    }
+    setShowSidebarOnMobile(false); // Hide sidebar on mobile
   };
 
   if (!user) return <div className="text-white text-center mt-10">Please log in.</div>;
@@ -189,8 +186,8 @@ export default function Chat() {
   return (
     <div className="h-screen flex bg-slate-900 text-white font-sans relative overflow-hidden">
       
-      {/* SIDEBAR (Responsive) */}
-      <div className={`w-full md:w-1/3 md:max-w-sm bg-slate-800 border-r border-slate-700 flex flex-col absolute md:relative z-20 h-full transition-transform duration-300 ${showSidebar ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+      {/* SIDEBAR - Shows on desktop, or on mobile if chat is not open */}
+      <div className={`w-full md:w-1/3 md:max-w-sm bg-slate-800 border-r border-slate-700 flex-col h-full ${activeChatId && !showSidebarOnMobile ? 'hidden md:flex' : 'flex'}`}>
         <div className="p-4 border-b border-slate-700 bg-slate-800">
           <h2 className="text-xl font-bold">Inbox</h2>
           <p className="text-sm text-slate-400">Logged in as {user.name}</p>
@@ -201,7 +198,7 @@ export default function Chat() {
           {users.map(u => (
             <div 
               key={u.id} 
-              onClick={() => selectUser(u.id)}
+              onClick={() => handleSelectUser(u.id)}
               className={`p-4 border-b border-slate-700 cursor-pointer hover:bg-slate-700 transition ${activeChatId === u.id ? 'bg-slate-700 border-l-4 border-l-blue-500' : ''}`}
             >
               <h3 className="font-semibold">{u.name}</h3>
@@ -211,14 +208,14 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* CHAT WINDOW */}
-      <div className={`flex-1 flex flex-col bg-slate-900 w-full absolute md:relative z-10 h-full transition-transform duration-300 ${!showSidebar ? 'translate-x-0' : 'translate-x-full md:translate-x-0'}`}>
+      {/* CHAT WINDOW - Hides on mobile if no chat is open */}
+      <div className={`flex-1 flex-col bg-slate-900 w-full h-full relative ${!activeChatId || showSidebarOnMobile ? 'hidden md:flex' : 'flex'}`}>
         {activeChatId ? (
           <>
-            <header className="p-4 bg-slate-800 border-b border-slate-700 shadow-sm flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {/* Back Button (Mobile Only) */}
-                <button onClick={() => setShowSidebar(true)} className="md:hidden text-2xl text-blue-400 font-bold pr-2">&larr;</button>
+            <header className="p-4 bg-slate-800 border-b border-slate-700 shadow-sm flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                {/* Mobile Back Button */}
+                <button onClick={() => setShowSidebarOnMobile(true)} className="md:hidden text-2xl text-blue-400 font-bold pr-2">&larr;</button>
                 
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                 <h2 className="font-bold text-lg">{activeChatUser?.name}</h2>
@@ -226,7 +223,7 @@ export default function Chat() {
               
               <button 
                 onClick={() => setInCall(true)} 
-                className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-lg font-bold text-sm transition"
+                className="bg-green-600 hover:bg-green-500 text-white px-3 py-2 rounded-lg font-bold text-sm transition"
               >
                 📹 Call
               </button>
@@ -239,13 +236,12 @@ export default function Chat() {
                 const isAudio = msg.content.match(/\.(mp3|wav|ogg|m4a|webm)$/i) != null;
 
                 return (
-                  <div key={index} className={`flex group ${msg.sender_id === user.id ? 'justify-end' : 'justify-start'}`}>
+                  <div key={index} className={`flex group items-center ${msg.sender_id === user.id ? 'justify-end' : 'justify-start'}`}>
                     
-                    {/* Delete Button (Only shows on hover for desktop, always visible on mobile) */}
                     {msg.sender_id === user.id && (
                       <button 
                         onClick={() => handleDeleteMessage(msg.id)} 
-                        className="text-red-400 opacity-50 md:opacity-0 group-hover:opacity-100 transition-opacity mr-2 self-center text-lg"
+                        className="text-red-400 opacity-50 md:opacity-0 group-hover:opacity-100 transition-opacity mr-2 text-lg"
                         title="Delete Message"
                       >
                         🗑️
@@ -269,7 +265,6 @@ export default function Chat() {
                       )}
 
                       {!isImage && !isVideo && !isAudio && msg.content}
-                      
                     </div>
                   </div>
                 );
@@ -279,12 +274,12 @@ export default function Chat() {
             </main>
 
             {showEmojiPicker && (
-              <div className="absolute bottom-24 right-4 md:right-10 z-50">
+              <div className="absolute bottom-24 right-4 z-50">
                 <EmojiPicker onEmojiClick={(emojiData) => setNewMessage(prev => prev + emojiData.emoji)} />
               </div>
             )}
 
-            <form onSubmit={handleSendMessage} className="p-3 md:p-4 bg-slate-800 border-t border-slate-700 flex gap-2 absolute bottom-0 w-full items-center">
+            <form onSubmit={handleSendMessage} className="p-3 bg-slate-800 border-t border-slate-700 flex gap-2 absolute bottom-0 w-full items-center">
               
               <button type="button" onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="text-2xl hover:scale-110 transition hidden md:block">😀</button>
               
@@ -297,7 +292,6 @@ export default function Chat() {
                 type="button" 
                 onClick={isRecording ? stopRecording : startRecording} 
                 className={`text-2xl transition ${isRecording ? 'animate-pulse text-red-500' : 'hover:scale-110'}`}
-                title={isRecording ? "Stop Recording" : "Record Voice Note"}
               >
                 {isRecording ? '🛑' : '🎤'}
               </button>
