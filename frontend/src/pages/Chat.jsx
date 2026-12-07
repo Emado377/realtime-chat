@@ -17,8 +17,8 @@ export default function Chat() {
   const [isTyping, setIsTyping] = useState(false);
   const [typingUser, setTypingUser] = useState('');
   
-  // State to handle mobile view
-  const [showSidebarOnMobile, setShowSidebarOnMobile] = useState(true);
+  // Mobile state: Hide chat window on mobile until a user is clicked
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [inCall, setInCall] = useState(false);
@@ -32,6 +32,7 @@ export default function Chat() {
   
   const bottomRef = useRef(null);
 
+  // Fetch Users
   useEffect(() => {
     if (!user) return;
     
@@ -50,6 +51,7 @@ export default function Chat() {
     }).catch(console.error);
   }, [user]);
 
+  // Fetch Messages & Sockets
   useEffect(() => {
     if (!activeChatId || !user) return;
 
@@ -174,9 +176,9 @@ export default function Chat() {
     }
   };
 
-  const handleSelectUser = (id) => {
+  const selectUser = (id) => {
     setActiveChatId(id);
-    setShowSidebarOnMobile(false); // Hide sidebar on mobile
+    setIsMobileChatOpen(true); // On mobile, open the chat window
   };
 
   if (!user) return <div className="text-white text-center mt-10">Please log in.</div>;
@@ -186,8 +188,8 @@ export default function Chat() {
   return (
     <div className="h-screen flex bg-slate-900 text-white font-sans relative overflow-hidden">
       
-      {/* SIDEBAR - Shows on desktop, or on mobile if chat is not open */}
-      <div className={`w-full md:w-1/3 md:max-w-sm bg-slate-800 border-r border-slate-700 flex-col h-full ${activeChatId && !showSidebarOnMobile ? 'hidden md:flex' : 'flex'}`}>
+      {/* SIDEBAR: Show on desktop, or on mobile if chat is NOT open */}
+      <div className={`w-full md:w-1/3 md:max-w-sm bg-slate-800 border-r border-slate-700 flex-col h-full ${isMobileChatOpen ? 'hidden md:flex' : 'flex'}`}>
         <div className="p-4 border-b border-slate-700 bg-slate-800">
           <h2 className="text-xl font-bold">Inbox</h2>
           <p className="text-sm text-slate-400">Logged in as {user.name}</p>
@@ -198,7 +200,7 @@ export default function Chat() {
           {users.map(u => (
             <div 
               key={u.id} 
-              onClick={() => handleSelectUser(u.id)}
+              onClick={() => selectUser(u.id)}
               className={`p-4 border-b border-slate-700 cursor-pointer hover:bg-slate-700 transition ${activeChatId === u.id ? 'bg-slate-700 border-l-4 border-l-blue-500' : ''}`}
             >
               <h3 className="font-semibold">{u.name}</h3>
@@ -208,14 +210,14 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* CHAT WINDOW - Hides on mobile if no chat is open */}
-      <div className={`flex-1 flex-col bg-slate-900 w-full h-full relative ${!activeChatId || showSidebarOnMobile ? 'hidden md:flex' : 'flex'}`}>
+      {/* CHAT WINDOW: Show on desktop, or on mobile if chat IS open */}
+      <div className={`flex-1 flex-col bg-slate-900 w-full h-full relative ${!isMobileChatOpen ? 'hidden md:flex' : 'flex'}`}>
         {activeChatId ? (
           <>
             <header className="p-4 bg-slate-800 border-b border-slate-700 shadow-sm flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 {/* Mobile Back Button */}
-                <button onClick={() => setShowSidebarOnMobile(true)} className="md:hidden text-2xl text-blue-400 font-bold pr-2">&larr;</button>
+                <button onClick={() => setIsMobileChatOpen(false)} className="md:hidden text-2xl text-blue-400 font-bold pr-2">&larr;</button>
                 
                 <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                 <h2 className="font-bold text-lg">{activeChatUser?.name}</h2>
@@ -238,10 +240,11 @@ export default function Chat() {
                 return (
                   <div key={index} className={`flex group items-center ${msg.sender_id === user.id ? 'justify-end' : 'justify-start'}`}>
                     
+                    {/* Delete Button: ALWAYS visible on mobile (opacity-100), hover on desktop */}
                     {msg.sender_id === user.id && (
                       <button 
                         onClick={() => handleDeleteMessage(msg.id)} 
-                        className="text-red-400 opacity-50 md:opacity-0 group-hover:opacity-100 transition-opacity mr-2 text-lg"
+                        className="text-red-400 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity mr-2 text-lg"
                         title="Delete Message"
                       >
                         🗑️
